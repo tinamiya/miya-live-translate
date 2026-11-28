@@ -71,7 +71,7 @@ const $=id=>document.getElementById(id);
 let recognition=null;
 let running=false;
 let history=JSON.parse(localStorage.getItem("miyaHistory")||"[]");
-let previousContext="";
+let previousContext = [];
 
 function renderHistory(){
 $("history").innerHTML=history.length?history.map(item=>
@@ -97,7 +97,7 @@ const result=data.translation||data.translatedText||data.text;
 if(!result)throw new Error("沒有取得翻譯結果");
 $("chinese").textContent=result;
 history.push({jp:text,zh:result});
-previousContext=history.slice(-8).map(x=>x.jp+"："+x.zh).join("\n");
+previousContext=history.slice(-8).map(x=>x.jp);
 localStorage.setItem("miyaHistory",JSON.stringify(history));
 renderHistory();
 $("status").textContent="翻譯完成";
@@ -166,7 +166,7 @@ $("chinese").style.fontSize=e.target.value+"px";
 $("clear").onclick=()=>{
 if(!confirm("確定清除所有對話紀錄？"))return;
 history=[];
-previousContext="";
+previousContext=[];
 localStorage.removeItem("miyaHistory");
 renderHistory();
 $("japanese").textContent="等待日語語音……";
