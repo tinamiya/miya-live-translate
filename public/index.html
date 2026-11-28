@@ -182,6 +182,52 @@ URL.revokeObjectURL(url);
 };
 renderHistory();
 </script>
+<div style="padding:20px;text-align:center">
+  <h3>日文語音辨識測試</h3>
+  <button id="testStart">開始辨識</button>
+  <p id="testStatus">尚未開始</p>
+  <p id="testResult">辨識結果會顯示在這裡</p>
+</div>
+
+<script>
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const status = document.getElementById("testStatus");
+const result = document.getElementById("testResult");
+const button = document.getElementById("testStart");
+
+if (!SpeechRecognition) {
+  status.textContent = "目前瀏覽器不支援語音辨識";
+  button.disabled = true;
+} else {
+  const recognition = new SpeechRecognition();
+  recognition.lang = "ja-JP";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  button.onclick = () => {
+    recognition.start();
+    status.textContent = "正在聆聽日文……";
+  };
+
+  recognition.onresult = (event) => {
+    let text = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      text += event.results[i][0].transcript;
+    }
+    result.textContent = text;
+  };
+
+  recognition.onerror = (event) => {
+    status.textContent = "辨識錯誤：" + event.error;
+  };
+
+  recognition.onend = () => {
+    status.textContent = "辨識已停止";
+  };
+}
+</script>
 </body>
 </html>
 
