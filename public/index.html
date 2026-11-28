@@ -70,6 +70,7 @@ input{accent-color:#bd858c}
 const $=id=>document.getElementById(id);
 let recognition=null;
 let running=false;
+let finalTranscript = "";
 let history=JSON.parse(localStorage.getItem("miyaHistory")||"[]");
 let previousContext = [];
 
@@ -116,14 +117,15 @@ recognition=new SpeechRecognition();
 recognition.lang="ja-JP";
 recognition.continuous=true;
 recognition.interimResults=true;
-let finalTranscript = "";
+recognition.onresult = event => {
 recognition.onresult = event => {
   let interim = "";
+
   for (let i = event.resultIndex; i < event.results.length; i++) {
     const text = event.results[i][0].transcript;
 
     if (event.results[i].isFinal) {
-      finalTranscript += text;
+      finalTranscript += text + "\n";
       translate(text);
     } else {
       interim += text;
@@ -169,6 +171,7 @@ $("clear").onclick=()=>{
 if(!confirm("確定清除所有對話紀錄？"))return;
 history=[];
 previousContext=[];
+finalTranscript="";
 localStorage.removeItem("miyaHistory");
 renderHistory();
 $("japanese").textContent="等待日語語音……";
