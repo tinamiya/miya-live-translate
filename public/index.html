@@ -116,19 +116,21 @@ recognition=new SpeechRecognition();
 recognition.lang="ja-JP";
 recognition.continuous=true;
 recognition.interimResults=true;
-recognition.onresult=event=>{
-let finalText="";
-let interim="";
-for(let i=event.resultIndex;i<event.results.length;i++){
-const text=event.results[i][0].transcript;
-if(event.results[i].isFinal)finalText+=text;
-else interim+=text;
-}
-if(interim)$("japanese").textContent=interim;
-if(finalText){
-$("japanese").textContent=finalText;
-translate(finalText);
-}
+let finalTranscript = "";
+recognition.onresult = event => {
+  let interim = "";
+  for (let i = event.resultIndex; i < event.results.length; i++) {
+    const text = event.results[i][0].transcript;
+
+    if (event.results[i].isFinal) {
+      finalTranscript += text;
+      translate(text);
+    } else {
+      interim += text;
+    }
+  }
+
+  $("japanese").textContent = finalTranscript + interim;
 };
 recognition.onerror=event=>{
 $("status").textContent="語音辨識訊息："+event.error;
