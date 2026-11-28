@@ -1,1 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miya Live Translate</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf7f5;color:#514746;font-family:Arial,sans-serif}
+header{text-align:center;padding:28px 16px 18px}
+h1{font-size:25px;color:#bd858c;margin:0 0 8px}
+.sub{font-size:13px;color:#9b8987}
+main{max-width:700px;margin:auto;padding:12px 18px 40px}
+.panel{background:white;border:1px solid #eee3df;border-radius:18px;padding:18px;margin-bottom:16px}
+button{border:0;border-radius:12px;padding:12px 16px;background:#bd858c;color:white;font-size:15px;margin:4px;cursor:pointer}
+button.secondary{background:#eee7e4;color:#655654}
+button:disabled{opacity:.5}
+.status{text-align:center;color:#9b8987;font-size:13px;margin:10px}
+.label{font-size:12px;color:#bd858c;margin-bottom:8px}
+.jp{font-size:20px;line-height:1.7;margin:8px 0;white-space:pre-wrap}
+.zh{font-size:20px;line-height:1.7;color:#8d626b;margin:8px 0;white-space:pre-wrap}
+.small{font-size:12px;color:#a99b98}
+#history{max-height:420px;overflow:auto}
+.entry{padding:12px 0;border-bottom:1px solid #f0e9e6}
+input{accent-color:#bd858c}
+</style>
+</head>
+<body>
+<header>
+<h1>🌸 Miya Live Translate</h1>
+<div class="sub">日語即時辨識・繁體中文翻譯</div>
+</header>
+<main>
+<section class="panel">
+<div class="label">LIVE TRANSLATION</div>
+<div class="status" id="status">準備就緒，請開始收音</div>
+<div style="text-align:center">
+<button id="start">開始收音</button>
+<button class="secondary" id="pause">暫停</button>
+<button class="secondary" id="stop">停止</button>
+</div>
+<p class="small">請允許瀏覽器使用麥克風。建議先用另一台裝置播放日語音訊測試。</p>
+</section>
+
+<section class="panel">
+<div class="label">日本語・日文辨識</div>
+<div class="jp" id="japanese">等待日語語音……</div>
+<div class="label">繁體中文・翻譯</div>
+<div class="zh" id="chinese">等待翻譯……</div>
+</section>
+
+<section class="panel">
+<div class="label">DISPLAY SETTINGS</div>
+<label>字幕大小：
+<input type="range" id="fontSize" min="16" max="32" value="20">
+</label>
+<div style="margin-top:12px">
+<button class="secondary" id="export">匯出對話紀錄</button>
+<button class="secondary" id="clear">清除紀錄</button>
+</div>
+</section>
+
+<section class="panel">
+<div class="label">DIALOGUE HISTORY・對話紀錄</div>
+<div id="history"><div class="small">目前尚無紀錄</div></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let recognition=null;
+let running=false;
+let history=JSON.parse(localStorage.getItem("miyaHistory")||"[]");
+let previousContext="";
+
+function renderHistory(){
+$("history").innerHTML=history.length?history.map(item=>
+`<div class="entry"><div class="jp"></div><div class="zh"></div></div>`
+).join(""):'<div class="small">目前尚無紀錄</div>';
+[...$("history").querySelectorAll(".entry")].forEach((el,i)=>{
+el.children[0].textContent=history[i].jp;
+el.children[1].textContent=history[i].zh;
+});
+}
+
+async function translate(text){
+try{
+$("status").textContent="正在翻譯……";
+const response=await fetch("/api/translate",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({text:text,context:previousContext})
+});
+if(!response.ok)throw new Error("翻譯服務暫時無法使用");
+const data=await response.json();
+const result=data.translation||data.translatedText||data.text;
+if(!result)throw new Error("沒有取得翻譯結果");
+$("chinese").textContent=result;
+history.push({jp:text,zh:result});
+previousContext=history.slice(-8).map(x=>x.jp+"："+x.zh).join("\n");
+localStorage.setItem("miyaHistory",JSON.stringify(history));
+renderHistory();
+$("status").textContent="翻譯完成";
+}catch(error){
+$("status").textContent=error.message;
+}
+}
+
+function setupRecognition(){
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SpeechRecognition){
+$("status").textContent="目前瀏覽器不支援語音辨識，請使用支援此功能的瀏覽器。";
+return;
+}
+recognition=new SpeechRecognition();
+recognition.lang="ja-JP";
+recognition.continuous=true;
+recognition.interimResults=true;
+recognition.onresult=event=>{
+let finalText="";
+let interim="";
+for(let i=event.resultIndex;i<event.results.length;i++){
+const text=event.results[i][0].transcript;
+if(event.results[i].isFinal)finalText+=text;
+else interim+=text;
+}
+if(interim)$("japanese").textContent=interim;
+if(finalText){
+$("japanese").textContent=finalText;
+translate(finalText);
+}
+};
+recognition.onerror=event=>{
+$("status").textContent="語音辨識訊息："+event.error;
+};
+recognition.onend=()=>{
+if(running){
+try{recognition.start()}catch(e){}
+}else{
+$("status").textContent="收音已暫停";
+}
+};
+}
+
+$("start").onclick=()=>{
+if(!recognition)setupRecognition();
+if(!recognition)return;
+running=true;
+try{recognition.start();$("status").textContent="正在收音……"}
+catch(e){$("status").textContent="請稍候再按開始"}
+};
+$("pause").onclick=()=>{
+running=false;
+if(recognition)recognition.stop();
+$("status").textContent="已暫停";
+};
+$("stop").onclick=()=>{
+running=false;
+if(recognition)recognition.stop();
+$("status").textContent="已停止";
+};
+$("fontSize").oninput=e=>{
+$("japanese").style.fontSize=e.target.value+"px";
+$("chinese").style.fontSize=e.target.value+"px";
+};
+$("clear").onclick=()=>{
+if(!confirm("確定清除所有對話紀錄？"))return;
+history=[];
+previousContext="";
+localStorage.removeItem("miyaHistory");
+renderHistory();
+$("japanese").textContent="等待日語語音……";
+$("chinese").textContent="等待翻譯……";
+};
+$("export").onclick=()=>{
+const content=history.map(x=>"日文："+x.jp+"\n中文："+x.zh).join("\n\n");
+const blob=new Blob([content],{type:"text/plain;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;a.download="Miya-Live-Translate.txt";a.click();
+URL.revokeObjectURL(url);
+};
+renderHistory();
+</script>
+</body>
+</html>
 
