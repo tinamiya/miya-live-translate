@@ -1,0 +1,13 @@
+{
+  "name": "miya-live-translate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Japanese live speech transcription and contextual Traditional Chinese translation",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "openai": "^4.77.0"
+  }
+}
