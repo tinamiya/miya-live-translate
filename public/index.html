@@ -67,6 +67,12 @@ input{accent-color:#bd858c}
 </main>
 
 <script>
+window.onerror = function(message, source, lineno, colno) {
+  const status = document.getElementById("status");
+  if (status) {
+    status.textContent = "程式錯誤：" + message + "（第 " + lineno + " 行）";
+  }
+};
 const $=id=>document.getElementById(id);
 let recognition=null;
 let running=false;
