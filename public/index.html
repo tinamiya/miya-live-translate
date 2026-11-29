@@ -153,11 +153,23 @@ $("status").textContent="收音已暫停";
 }
 
 $("start").onclick=()=>{
-if(!recognition)setupRecognition();
-if(!recognition)return;
-running=true;
-try{recognition.start();$("status").textContent="正在收音……"}
-catch(e){$("status").textContent="請稍候再按開始"}
+  $("status").textContent="按鈕已成功觸發，正在檢查語音辨識……";
+
+  if(!recognition) setupRecognition();
+
+  if(!recognition){
+    $("status").textContent="錯誤：語音辨識初始化失敗";
+    return;
+  }
+
+  running=true;
+
+  try{
+    recognition.start();
+    $("status").textContent="正在收音……";
+  }catch(e){
+    $("status").textContent="啟動失敗："+e.message;
+  }
 };
 $("pause").onclick=()=>{
 running=false;
